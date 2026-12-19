@@ -1,4 +1,5 @@
-import { Clock, Download, Laptop, Monitor, Terminal } from 'lucide-react';
+import { Check, Clock, Copy, Download, Laptop, Monitor, Terminal } from 'lucide-react';
+import { useState } from 'react';
 import { RELEASES_CONFIG } from '../config/releases';
 
 const PLATFORM_ICONS = {
@@ -6,6 +7,41 @@ const PLATFORM_ICONS = {
   Terminal,
   Laptop,
 };
+
+function CommandPanel({ command }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="download-command">
+      <div className="download-command__header">
+        <span>PowerShell install command</span>
+        <button
+          type="button"
+          className="download-command__copy"
+          onClick={copyCommand}
+          aria-label="Copy PowerShell download command"
+        >
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+          <span>{copied ? 'Copied' : 'Copy command'}</span>
+        </button>
+      </div>
+      <pre className="download-command__code"><code>{command}</code></pre>
+      <p className="download-command__hint">
+        Open PowerShell, paste the command, and press Enter. The download is about 2.94 GB.
+      </p>
+    </div>
+  );
+}
 
 export function Downloads() {
   return (
@@ -17,15 +53,15 @@ export function Downloads() {
             Get {RELEASES_CONFIG.productName} {RELEASES_CONFIG.version}
           </h2>
           <p className="section-heading__subtitle">
-            Official desktop release packages are published below as each platform build is
-            verified and ready.
+            Download the verified Windows release. Native Linux and macOS builds will be
+            published when they are ready.
           </p>
         </div>
 
         <div className="downloads-grid">
           {RELEASES_CONFIG.platforms.map((platform) => {
             const Icon = PLATFORM_ICONS[platform.icon] || Monitor;
-            const isReady = Boolean(platform.available && platform.downloadUrl);
+            const isReady = Boolean(platform.available && (platform.downloadUrl || platform.downloadCommand));
 
             return (
               <article key={platform.id} className="download-card">
@@ -34,9 +70,7 @@ export function Downloads() {
                     <Icon size={24} />
                   </div>
                   <span
-                    className={`status-badge ${
-                      isReady ? 'status-badge--ready' : 'status-badge--soon'
-                    }`}
+                    className={\`status-badge \${isReady ? 'status-badge--ready' : 'status-badge--soon'}\`}
                   >
                     <Clock size={12} aria-hidden="true" />
                     <span>{isReady ? 'Available' : platform.statusLabel}</span>
@@ -52,9 +86,7 @@ export function Downloads() {
                     {platform.packageSize && (
                       <div className="download-card__spec">
                         <span>Package size</span>
-                        <span className="download-card__spec-value">
-                          {platform.packageSize}
-                        </span>
+                        <span className="download-card__spec-value">{platform.packageSize}</span>
                       </div>
                     )}
                     {platform.systemRequirements && (
@@ -68,7 +100,11 @@ export function Downloads() {
                   </div>
                 )}
 
-                {isReady ? (
+                {platform.downloadCommand && isReady && (
+                  <CommandPanel command={platform.downloadCommand} />
+                )}
+
+                {platform.downloadUrl && isReady && (
                   <a
                     href={platform.downloadUrl}
                     className="btn btn--primary download-card__action"
@@ -77,7 +113,9 @@ export function Downloads() {
                     <Download size={16} aria-hidden="true" />
                     <span>Download for {platform.name}</span>
                   </a>
-                ) : (
+                )}
+
+                {!isReady && (
                   <button
                     type="button"
                     disabled
