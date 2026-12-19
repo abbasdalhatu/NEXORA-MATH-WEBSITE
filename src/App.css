@@ -806,3 +806,86 @@ main {
     width: 100%;
   }
 }
+
+
+/* PowerShell terminal download command */
+.download-command {
+  margin-top: 18px;
+  padding: 14px;
+  background: #080d19;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.download-command__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.download-command__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  color: var(--cyan-light);
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.download-command__copy:hover {
+  background: rgba(6, 182, 212, 0.18);
+}
+
+.download-command__code {
+  max-height: 230px;
+  overflow: auto;
+  padding: 12px;
+  color: #cbd5e1;
+  background: #050914;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.download-command__hint {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.download-card:has(.download-command) {
+  grid-column: span 2;
+}
+
+@media (max-width: 768px) {
+  .download-card:has(.download-command) {
+    grid-column: auto;
+  }
+
+  .download-command {
+    padding: 11px;
+  }
+
+  .download-command__header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
