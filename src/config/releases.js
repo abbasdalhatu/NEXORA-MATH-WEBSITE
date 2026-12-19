@@ -15,11 +15,13 @@ export const RELEASES_CONFIG = {
       subtitle: 'Windows x64 desktop package',
       available: true,
       statusLabel: 'Available',
-      downloadUrl: '/downloads/Download-NEXORA-MATH-1.4.cmd',
-      downloadCommand: null,
+      downloadUrl: null,
+      downloadCommand: `$script = Join-Path $env:TEMP 'Download-NEXORA-MATH-1.4.ps1'
+irm 'https://nexora-math.vercel.app/downloads/Download-NEXORA-MATH-1.4.ps1' -OutFile $script
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script`,
       packageSize: '2.94 GB',
       systemRequirements: '64-bit Windows',
-      notes: 'Download and open the small Windows downloader. It automatically downloads all seven verified release parts, rebuilds the ZIP, and checks its SHA-256 checksum. Then extract the ZIP and run Setup-NEXORA.bat.',
+      notes: 'Open PowerShell, copy and run the command to download the verified package. The downloader retrieves seven release parts, verifies each one, rebuilds the ZIP, and checks the final SHA-256 checksum. Then extract the ZIP and run Setup-NEXORA.bat.',
     },
     {
       id: 'linux',
