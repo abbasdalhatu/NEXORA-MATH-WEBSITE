@@ -70,7 +70,7 @@ export function Downloads() {
                     <Icon size={24} />
                   </div>
                   <span
-                    className={\`status-badge \${isReady ? 'status-badge--ready' : 'status-badge--soon'}\`}
+                    className={`status-badge ${isReady ? 'status-badge--ready' : 'status-badge--soon'}`}
                   >
                     <Clock size={12} aria-hidden="true" />
                     <span>{isReady ? 'Available' : platform.statusLabel}</span>
