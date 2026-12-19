@@ -107,6 +107,7 @@ export function Downloads() {
                 {platform.downloadUrl && isReady && (
                   <a
                     href={platform.downloadUrl}
+                    download
                     className="btn btn--primary download-card__action"
                     rel="noopener noreferrer"
                   >
