@@ -25,6 +25,12 @@ try {
     $downloadRoot = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads'
     $workDir = Join-Path $downloadRoot 'NEXORA-MATH-1.4-Download'
     $outputZip = Join-Path $downloadRoot $archiveName
+    if (Test-Path -LiteralPath $outputZip) {
+        $outputZip = Join-Path $downloadRoot 'NEXORA-MATH-1.4-Windows-x64-verified.zip'
+    }
+    if (Test-Path -LiteralPath $outputZip) {
+        throw "A verified output file already exists at $outputZip. Move or rename it before running the downloader again."
+    }
 
     if (-not (Test-Path -LiteralPath $downloadRoot)) {
         New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null
@@ -82,10 +88,6 @@ try {
 
     Write-Host ''
     Write-Host 'All seven parts verified. Reconstructing the ZIP...' -ForegroundColor Cyan
-    if (Test-Path -LiteralPath $outputZip) {
-        Remove-Item -LiteralPath $outputZip -Force
-    }
-
     $outputStream = [System.IO.File]::Open($outputZip, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
         $buffer = New-Object byte[] (4MB)
