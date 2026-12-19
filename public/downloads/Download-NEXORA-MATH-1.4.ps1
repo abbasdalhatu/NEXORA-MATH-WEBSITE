@@ -39,14 +39,16 @@ try {
 
     Write-Host ''
     Write-Host 'NEXORA-MATH 1.4 downloader' -ForegroundColor Cyan
-    Write-Host 'Downloading and verifying seven release parts...' -ForegroundColor Cyan
+    $maxConcurrentDownloads = 3
+    Write-Host "Downloading and verifying seven release parts ($maxConcurrentDownloads at a time)..." -ForegroundColor Cyan
     Write-Host 'A stable internet connection and about 6 GB of temporary free disk space are recommended.'
+    Write-Host 'Verified parts from an earlier run will be reused.'
     Write-Host ''
 
+    $pendingParts = @()
     for ($i = 0; $i -lt $parts.Count; $i++) {
         $part = $parts[$i]
         $partPath = Join-Path $workDir $part.Name
-        $partUrl = "$releaseBase/$($part.Name)"
         $valid = $false
 
         if (Test-Path -LiteralPath $partPath) {
@@ -55,33 +57,74 @@ try {
                 $valid = $true
                 Write-Host "Part $($i + 1)/7 already downloaded and verified." -ForegroundColor Green
             }
+            else {
+                Remove-Item -LiteralPath $partPath -Force
+            }
         }
 
         if (-not $valid) {
-            if (Test-Path -LiteralPath $partPath) {
-                Remove-Item -LiteralPath $partPath -Force
+            $pendingParts += [pscustomobject]@{
+                Index = $i + 1
+                Name = $part.Name
+                Hash = $part.Hash
+                Path = $partPath
+                Url = "$releaseBase/$($part.Name)"
             }
+        }
+    }
 
-            $downloaded = $false
-            for ($attempt = 1; $attempt -le 3 -and -not $downloaded; $attempt++) {
-                try {
-                    Write-Host "Downloading part $($i + 1)/7 (attempt $attempt of 3)..."
-                    Invoke-WebRequest -Uri $partUrl -OutFile $partPath -UseBasicParsing
-                    $actualHash = (Get-FileHash -LiteralPath $partPath -Algorithm SHA256).Hash
-                    if ($actualHash -ne $part.Hash) {
-                        throw "Checksum mismatch for $($part.Name)."
+    for ($offset = 0; $offset -lt $pendingParts.Count; $offset += $maxConcurrentDownloads) {
+        $batch = @($pendingParts | Select-Object -Skip $offset -First $maxConcurrentDownloads)
+        $jobs = @()
+
+        foreach ($item in $batch) {
+            $jobs += Start-Job -ArgumentList $item.Url, $item.Path, $item.Hash, $item.Index -ScriptBlock {
+                param($url, $path, $expectedHash, $partNumber)
+                $ErrorActionPreference = 'Stop'
+                $ProgressPreference = 'SilentlyContinue'
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+                for ($attempt = 1; $attempt -le 3; $attempt++) {
+                    try {
+                        Write-Output "Downloading part $partNumber/7 (attempt $attempt of 3)..."
+                        Invoke-WebRequest -Uri $url -OutFile $path -UseBasicParsing
+                        $actualHash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+                        if ($actualHash -ne $expectedHash) {
+                            throw "SHA-256 checksum mismatch for part $partNumber."
+                        }
+                        Write-Output "Part $partNumber/7 downloaded and verified."
+                        return
                     }
-                    $downloaded = $true
-                    Write-Host "Part $($i + 1)/7 verified." -ForegroundColor Green
-                }
-                catch {
-                    if (Test-Path -LiteralPath $partPath) {
-                        Remove-Item -LiteralPath $partPath -Force
+                    catch {
+                        if (Test-Path -LiteralPath $path) {
+                            Remove-Item -LiteralPath $path -Force
+                        }
+                        if ($attempt -eq 3) {
+                            throw "Part $partNumber/7 failed after three attempts: $($_.Exception.Message)"
+                        }
+                        Start-Sleep -Seconds (2 * $attempt)
                     }
-                    if ($attempt -eq 3) { throw }
-                    Write-Warning "Download failed: $($_.Exception.Message). Retrying..."
-                    Start-Sleep -Seconds (2 * $attempt)
                 }
+            }
+        }
+
+        try {
+            Wait-Job -Job $jobs | Out-Null
+            foreach ($job in $jobs) {
+                $jobOutput = Receive-Job -Job $job -ErrorAction SilentlyContinue
+                if ($job.State -ne 'Completed') {
+                    $reason = $job.ChildJobs[0].JobStateInfo.Reason
+                    if ($reason) { throw $reason.Message }
+                    throw "A parallel download job failed (job state: $($job.State))."
+                }
+                foreach ($line in $jobOutput) {
+                    Write-Host "$line" -ForegroundColor Green
+                }
+            }
+        }
+        finally {
+            if ($jobs.Count -gt 0) {
+                Remove-Job -Job $jobs -Force -ErrorAction SilentlyContinue
             }
         }
     }
