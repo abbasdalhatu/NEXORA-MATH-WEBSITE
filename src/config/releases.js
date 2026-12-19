@@ -15,11 +15,11 @@ export const RELEASES_CONFIG = {
       subtitle: 'Windows x64 desktop package',
       available: true,
       statusLabel: 'Available',
-      downloadUrl: 'https://drive.google.com/uc?export=download&id=1vhPc-0iAdLCcLv-TnsJY_5hqLU-tK8hH',
+      downloadUrl: 'https://mega.nz/folder/dVoSTQjL#feReKUcNa209NG0PymiXvw',
       downloadCommand: null,
       packageSize: '2.94 GB',
       systemRequirements: '64-bit Windows',
-      notes: 'Download the ZIP package, extract it, then run Setup-NEXORA.bat to install NEXORA-MATH 1.4.',
+      notes: 'Open the MEGA folder and download the NEXORA-MATH files. After downloading, run Setup-NEXORA.bat to install NEXORA-MATH 1.4.',
     },
     {
       id: 'linux',
